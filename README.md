@@ -101,6 +101,29 @@ length; HEAD support will use that in a later milestone.
 Error pages are loaded from the configured document root. If a page is missing,
 the fallback HTML includes the requested status and its reason phrase.
 
+## Request validation
+
+The request-head parser uses `std::string_view` and returns a `ParseResult`
+containing the request and an HTTP error status (`0` on success). HTTP/1.1
+requires one nonempty `Host` header; HTTP/1.0 can omit it. Request lines and
+headers require CRLF endings. Invalid tokens, folded headers, control characters,
+invalid body lengths, and ambiguous body framing are rejected before routing.
+
+| Limit or error | Behavior |
+| --- | --- |
+| Request target over 8192 bytes | `414 URI Too Long` |
+| Header block over 8192 bytes, excluding the request line | `431 Request Header Fields Too Large` |
+| More than 100 header lines | `431 Request Header Fields Too Large` |
+| Unsupported HTTP version | `505 HTTP Version Not Supported` |
+| Unknown method or unsupported transfer encoding | `501 Not Implemented` |
+| Known unsupported method such as PUT | `405 Method Not Allowed` with an `Allow` header |
+| POST without Content-Length or Transfer-Encoding | `411 Length Required` |
+| Both Content-Length and Transfer-Encoding | `400 Bad Request`, then close |
+
+Chunked framing is recognized by the parser, but the connection handler returns
+`501` until chunked-body decoding is implemented in M5. Method support remains
+GET for now. Query parameters and percent-decoding keep their previous behavior.
+
 Format C++ code with the repository's `.clang-format`, for example:
 
 ```bash

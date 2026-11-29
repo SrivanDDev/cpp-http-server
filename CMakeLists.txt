@@ -68,6 +68,7 @@ if(BUILD_TESTING)
 
     add_executable(http_integration_tests
         tests/integration/test_basic.cpp
+        tests/integration/test_parser.cpp
         tests/integration/test_server.cpp
     )
     target_link_libraries(http_integration_tests PRIVATE http_core Catch2::Catch2WithMain)

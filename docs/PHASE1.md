@@ -158,14 +158,26 @@ New files: `include/Router.h`, `src/Router.cpp`.
 
 ## M3: Strict request parser
 
+Verification status (2026-11-29): implementation and M3 completion checks pass.
+The user's local CTest run passed both targets (2/2), including the socket tests,
+with no sanitizer errors reported in the supplied output. The shared cases
+cover every rule below in unit and socket tests. The warning-free Debug build
+and ASan/UBSan unit target were also verified in this session with
+`ASAN_OPTIONS=detect_leaks=0` (LeakSanitizer is blocked here). Git branch/commit
+steps remain pending because this session cannot write Git metadata.
+
+The 8192-byte header limit excludes the request line, independently of the
+8192-byte target limit. The parser accepts `chunked` framing; the connection
+handler returns 501 until M5 implements decoding.
+
 ### 3.1 New parser API
-- [ ] Rewrite `HttpParser.cpp` on `std::string_view` with no `stringstream`.
+- [x] Rewrite `HttpParser.cpp` on `std::string_view` with no `stringstream`.
       Remove `<sstream>` from `HttpParser.h`.
-- [ ] Return the reason for failure, not only `isValid`:
+- [x] Return the reason for failure, not only `isValid`:
 ```cpp
 struct ParseResult {
     Request request;
-    int errorStatus = 0;   // 0 = OK, otherwise 400 / 414 / 431 / 501 / 505
+    int errorStatus = 0;   // 0 = OK; errors include 400 / 405 / 411 / 414 / 431 / 501 / 505
 };
 ParseResult parseRequestHead(std::string_view head);  // request line + headers
 ```
@@ -199,13 +211,13 @@ ParseResult parseRequestHead(std::string_view head);  // request line + headers
 | `Transfer-Encoding: gzip` (anything other than exactly `chunked`) | 501 |
 | POST with no `Content-Length` and no `Transfer-Encoding` | 411 Length Required |
 
-- [ ] Use a "token" character helper: `!#$%&'*+-.^_`|~`, digits and letters.
-- [ ] Keep the existing query-string and percent-decoding behaviour and tests.
+- [x] Use a "token" character helper: `!#$%&'*+-.^_`|~`, digits and letters.
+- [x] Keep the existing query-string and percent-decoding behaviour and tests.
 
 **Done when:**
-- [ ] Every row above is a unit test on `parseRequestHead` **and** at least 8 of
+- [x] Every row above is a unit test on `parseRequestHead` **and** at least 8 of
       them are also integration tests over a socket.
-- [ ] The server sends the matching status code (not just 400) for each.
+- [x] The server sends the matching status code (not just 400) for each.
 
 ---
 
